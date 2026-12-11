@@ -1,0 +1,51 @@
+# dependencies
+node_modules
+
+# build output and caches
+dist
+.next
+out
+apps/web/out
+coverage
+.turbo
+*.tsbuildinfo
+
+# Firebase project link, made by `firebase use --add`
+.firebaserc
+
+# pnpm owns the dependency graph; another package manager's lockfile here would
+# install a wrong tree
+package-lock.json
+bun.lock
+bun.lockb
+
+# local temp files and logs
+tmp
+*.log
+
+# secrets: every env file stays local, the examples are committed
+.env
+.env.local
+.env.*.local
+*.pem
+
+# editor and OS files
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# local Python environment for the stream helper
+apps/api/.venv
+apps/api/.venv/**
+
+# runtime account store for the web app
+apps/web/.data
+
+# runtime artwork map for the API
+apps/api/.data
+
+# tool state
+.freebuff

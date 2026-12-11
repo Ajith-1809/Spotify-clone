@@ -1,0 +1,5 @@
+#!/bin/sh
+# Block commits when the API or web app has type errors.
+set -e
+
+npm run typecheck

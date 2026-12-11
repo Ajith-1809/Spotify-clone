@@ -1,0 +1,3 @@
+# One line ending on every machine. The API machine runs
+# deploy/setup-api-host.sh, and CRLF would stop it with a bad-interpreter error.
+* text=auto eol=lf

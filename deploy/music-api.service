@@ -1,0 +1,24 @@
+[Unit]
+Description=Music API (Fastify)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=music
+Group=music
+WorkingDirectory=/srv/spotify-clone/apps/api
+Environment=NODE_ENV=production
+Environment=PORT=4000
+# Optional: CORS_ORIGIN, RATE_LIMIT_MAX, RATE_LIMIT_TIME, LOG_LEVEL, ARTWORK_CACHE
+EnvironmentFile=-/srv/spotify-clone/apps/api/.env
+ExecStart=/usr/bin/node --import tsx src/server.ts
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

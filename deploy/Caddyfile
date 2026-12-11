@@ -1,0 +1,12 @@
+# Caddy ends HTTPS for the API only. The web app is static files on Firebase.
+# Change api.example.com to your domain. Caddy gets the certificate by itself.
+
+api.example.com {
+	encode zstd gzip
+
+	# Everything the API answers sits under /api. Flushing off keeps the audio
+	# stream and the images moving instead of waiting for a full buffer.
+	reverse_proxy 127.0.0.1:4000 {
+		flush_interval -1
+	}
+}

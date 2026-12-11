@@ -1,0 +1,108 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useAutoplay } from "../../hooks/useAutoplay";
+import { useMediaSession } from "../../hooks/useMediaSession";
+import { startPlayerSettingsPersistence } from "../../lib/playerSettings";
+import { usePlayer } from "../../stores/player";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+export function AudioEngine() {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useMediaSession(audioRef);
+  const autoplayNext = useAutoplay();
+
+  // Restore and save volume/shuffle/repeat (after hydration, so markup matches).
+  useEffect(() => startPlayerSettingsPersistence(), []);
+
+  const trackId = usePlayer((state) => state.queue[state.index]?.id ?? null);
+  const isPlaying = usePlayer((state) => state.isPlaying);
+  const progress = usePlayer((state) => state.progress);
+  const volume = usePlayer((state) => state.volume);
+  const repeat = usePlayer((state) => state.repeat);
+  const next = usePlayer((state) => state.next);
+  const setProgress = usePlayer((state) => state.setProgress);
+  const setPlaybackError = usePlayer((state) => state.setPlaybackError);
+
+  // Load a new track and honour the current play intent.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!trackId) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      return;
+    }
+    setPlaybackError(null);
+    audio.src = `${API_BASE}/api/stream/${trackId}`;
+    audio.load();
+    if (usePlayer.getState().isPlaying) {
+      void audio.play().catch(() => undefined);
+    }
+  }, [trackId, setPlaybackError]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !trackId) return;
+    if (isPlaying) {
+      void audio.play().catch(() => undefined);
+    } else {
+      audio.pause();
+    }
+  }, [isPlaying, trackId]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) audio.volume = volume;
+  }, [volume]);
+
+  // Seek only when the store progress diverges from the element (i.e. a user seek).
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    const target = progress * audio.duration;
+    if (Math.abs(audio.currentTime - target) > 1.5) {
+      audio.currentTime = target;
+    }
+  }, [progress]);
+
+  return (
+    <audio
+      ref={audioRef}
+      preload="auto"
+      onTimeUpdate={(event) => {
+        const audio = event.currentTarget;
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setProgress(audio.currentTime / audio.duration);
+        }
+      }}
+      onEnded={() => {
+        if (repeat === "one") {
+          const audio = audioRef.current;
+          if (audio) {
+            audio.currentTime = 0;
+            void audio.play().catch(() => undefined);
+          }
+          return;
+        }
+        const state = usePlayer.getState();
+        // At the end of the queue, autoplay adds related and trending songs.
+        if (state.index >= state.queue.length - 1 && state.repeat === "off") {
+          void autoplayNext().then((added) => {
+            if (!added) usePlayer.getState().next();
+          });
+          return;
+        }
+        next();
+      }}
+      onError={() => {
+        const audio = audioRef.current;
+        if (!audio?.src) return;
+        setPlaybackError("This track can't be streamed right now.");
+      }}
+    />
+  );
+}
