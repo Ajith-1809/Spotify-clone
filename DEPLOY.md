@@ -52,14 +52,13 @@ file only.
 | Option | Cost | Address stays the same? | Needs an account |
 | --- | --- | --- | --- |
 | Quick tunnel here, with the config file | $0 | No, but the script re-points the site | No |
-| Tunnel with a fixed name (Cloudflare, ngrok or Tailscale) | $0 | Yes | Yes, free |
+| Tunnel with a fixed name (Cloudflare or ngrok) | $0 | Yes | Yes, free |
 | Oracle Cloud Always Free machine in Mumbai | $0 | Yes | Yes, with a card check |
 
 A fixed name means no script and no upload after a restart. A free ngrok
-account gives one fixed `…ngrok-free.app` address, a free Tailscale account
-gives one fixed `…ts.net` address, and a Cloudflare tunnel with a fixed name
-needs a domain you control. The Oracle machine is the only option that needs no
-tunnel, and the only one with an Indian address of its own.
+account gives one fixed `…ngrok-free.app` address, and a Cloudflare tunnel with
+a fixed name needs a domain you control. The Oracle machine is the only option
+that needs no tunnel, and the only one with an Indian address of its own.
 
 The browser loads the files from Firebase and calls the API at another address.
 The API allows one web origin (`CORS_ORIGIN`), so the covers, the letter

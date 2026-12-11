@@ -10,8 +10,9 @@ import { usePlayer } from "../../stores/player";
 // One short line in the player bar, so a failed track is never silent.
 const TRACK_ERROR = "This track cannot play.";
 // A 502 or a slow source can leave the element silent with no error. After
-// this wait with no audio data, the track counts as failed.
-const STALL_MS = 15_000;
+// this wait with no audio data, the track counts as failed. The API looks up
+// the stream first, so the first request can take 30 s on a busy day.
+const STALL_MS = 45_000;
 
 export function AudioEngine() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
