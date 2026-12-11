@@ -13,6 +13,33 @@ Part A puts the API on Render. Render asks for no payment card, and it runs the
 API as it is. Part B is the fallback: a small machine of your own. That machine
 never sleeps, but the Oracle signup asks for a card.
 
+## Part 0: The API on a home machine (current setup)
+
+Render, Frankfurt and the public relays all fail: the audio source answers
+`Sign in to confirm you're not a bot` to their addresses, so searched songs do
+not play. A home machine with an Indian address passes the check. A free
+Cloudflare tunnel then gives that machine a public HTTPS address.
+
+This route is free and needs no card. It needs two things to stay on:
+
+- the API process on the home machine,
+- the tunnel process on the same machine.
+
+If either stops, the site stops playing. A quick tunnel gets a new address each
+time it starts, so the web app must be built again with the new address.
+
+Steps, from the code folder:
+
+1. Start the API on port 4010: `PORT=4010 pnpm --filter @spotify-clone/api start`
+2. Get `cloudflared` once: `curl -L -o "$TEMP/cloudflared.exe" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe`
+3. Start the tunnel: `"$TEMP/cloudflared.exe" tunnel --no-autoupdate --url http://127.0.0.1:4010`
+4. Copy the `https://….trycloudflare.com` address from the tunnel output.
+5. Build and publish the web app with that address:
+   `NEXT_PUBLIC_API_URL=https://….trycloudflare.com pnpm --filter @spotify-clone/web build`
+   then `node "$FB" deploy --only hosting --project ajith-hosting`.
+
+The API already allows the Firebase site origin, so no setting is needed.
+
 The browser loads the files from Firebase and calls the API at another address.
 The API allows one web origin (`CORS_ORIGIN`), so the covers, the letter
 fallback and the audio all keep working.
