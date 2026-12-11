@@ -49,7 +49,11 @@ async function resolve(videoId: string): Promise<string | null> {
       .find((line) => line.startsWith("http"));
     return url ?? null;
   } catch (error) {
-    console.error("[stream] yt-dlp failed:", String((error as Error)?.message ?? error).slice(0, 160));
+    const failure = error as Error & { stderr?: string };
+    const detail = String(failure?.stderr || failure?.message || error)
+      .replace(/\s+/g, " ")
+      .slice(0, 400);
+    console.error(`[stream] yt-dlp failed for ${videoId}: ${detail}`);
     return null;
   }
 }
