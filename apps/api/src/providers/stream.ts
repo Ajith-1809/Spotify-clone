@@ -28,7 +28,16 @@ function ytdlpBinary(): string {
   return "yt-dlp";
 }
 
-async function resolve(videoId: string): Promise<string | null> {
+// Hosted machines answer with "Sign in to confirm you're not a bot" for some
+// player clients. Try the plain call first, then the clients that skip it.
+const CLIENT_ATTEMPTS: string[][] = [
+  [],
+  ["--extractor-args", "youtube:player_client=tv_embedded"],
+  ["--extractor-args", "youtube:player_client=android_vr"],
+  ["--extractor-args", "youtube:player_client=web_embedded"],
+];
+
+async function attempt(videoId: string, extra: string[]): Promise<string | null> {
   try {
     const { stdout } = await run(
       ytdlpBinary(),
@@ -39,9 +48,10 @@ async function resolve(videoId: string): Promise<string | null> {
         "--no-warnings",
         "--no-playlist",
         "--no-cache-dir",
+        ...extra,
         `https://www.youtube.com/watch?v=${videoId}`,
       ],
-      { timeout: 30_000, maxBuffer: 4 * 1024 * 1024 },
+      { timeout: 25_000, maxBuffer: 4 * 1024 * 1024 },
     );
     const url = stdout
       .split(/\r?\n/)
@@ -53,9 +63,20 @@ async function resolve(videoId: string): Promise<string | null> {
     const detail = String(failure?.stderr || failure?.message || error)
       .replace(/\s+/g, " ")
       .slice(0, 400);
-    console.error(`[stream] yt-dlp failed for ${videoId}: ${detail}`);
+    console.error(`[stream] yt-dlp failed for ${videoId} (${extra.join(" ") || "default"}): ${detail}`);
     return null;
   }
+}
+
+async function resolve(videoId: string): Promise<string | null> {
+  for (const [index, extra] of CLIENT_ATTEMPTS.entries()) {
+    const url = await attempt(videoId, extra);
+    if (url) {
+      if (index > 0) console.log(`[stream] ${videoId} resolved with attempt ${index}`);
+      return url;
+    }
+  }
+  return null;
 }
 
 export async function resolveStreamUrl(videoId: string): Promise<string | null> {
