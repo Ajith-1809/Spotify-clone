@@ -8,8 +8,16 @@ import { usePlayer } from "../../stores/player";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+// One short line in the player bar, so a failed track is never silent.
+const TRACK_ERROR = "This track cannot play.";
+// A 502 or a slow source can leave the element silent with no error. After
+// this wait with no audio data, the track counts as failed.
+const STALL_MS = 15_000;
+
 export function AudioEngine() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Tracks that already failed once. One retry covers a dropped request.
+  const retried = useRef<string | null>(null);
 
   useMediaSession(audioRef);
   const autoplayNext = useAutoplay();
@@ -37,6 +45,7 @@ export function AudioEngine() {
       return;
     }
     setPlaybackError(null);
+    retried.current = null;
     audio.src = `${API_BASE}/api/stream/${trackId}`;
     audio.load();
     if (usePlayer.getState().isPlaying) {
@@ -53,6 +62,30 @@ export function AudioEngine() {
       audio.pause();
     }
   }, [isPlaying, trackId]);
+
+  // Watch a new track until the browser has its audio data. If nothing arrives,
+  // show the message instead of leaving the player silent.
+  useEffect(() => {
+    if (!trackId) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      if (audio.readyState < 2) setPlaybackError(TRACK_ERROR);
+    }, STALL_MS);
+    const onData = () => {
+      settled = true;
+      window.clearTimeout(timer);
+    };
+    audio.addEventListener("loadedmetadata", onData);
+    audio.addEventListener("error", onData);
+    return () => {
+      window.clearTimeout(timer);
+      audio.removeEventListener("loadedmetadata", onData);
+      audio.removeEventListener("error", onData);
+    };
+  }, [trackId, setPlaybackError]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -101,8 +134,17 @@ export function AudioEngine() {
       onError={() => {
         const audio = audioRef.current;
         if (!audio?.src) return;
-        setPlaybackError("This track can't be streamed right now.");
+        // A dropped request is common on a relayed stream. Load it once more,
+        // and show the message only if the second try also fails.
+        if (retried.current !== trackId) {
+          retried.current = trackId;
+          audio.load();
+          void audio.play().catch(() => undefined);
+          return;
+        }
+        setPlaybackError(TRACK_ERROR);
       }}
+      onPlaying={() => setPlaybackError(null)}
     />
   );
 }
