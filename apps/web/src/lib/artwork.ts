@@ -1,8 +1,8 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { apiBase } from "./apiBase";
 
 function apiOrigin(): string | null {
   try {
-    return new URL(API_BASE).origin;
+    return new URL(apiBase()).origin;
   } catch {
     return null;
   }
@@ -22,7 +22,7 @@ export function safeArtwork(src: string | null | undefined): string | null {
   if (!origin) return null;
 
   try {
-    const url = new URL(src, API_BASE);
+    const url = new URL(src, apiBase());
     return url.origin === origin ? url.href : null;
   } catch {
     return null;
@@ -35,5 +35,5 @@ export function safeArtwork(src: string | null | undefined): string | null {
  * reaches the browser.
  */
 export function trackArtwork(id: string): string {
-  return `${API_BASE}/api/image?track=${encodeURIComponent(id)}`;
+  return `${apiBase()}/api/image?track=${encodeURIComponent(id)}`;
 }

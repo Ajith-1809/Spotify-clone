@@ -4,9 +4,8 @@ import { useEffect, useRef } from "react";
 import { useAutoplay } from "../../hooks/useAutoplay";
 import { useMediaSession } from "../../hooks/useMediaSession";
 import { startPlayerSettingsPersistence } from "../../lib/playerSettings";
+import { apiBase, ensureApiBase } from "../../lib/apiBase";
 import { usePlayer } from "../../stores/player";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 // One short line in the player bar, so a failed track is never silent.
 const TRACK_ERROR = "This track cannot play.";
@@ -36,21 +35,31 @@ export function AudioEngine() {
 
   // Load a new track and honour the current play intent.
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (!trackId) {
-      audio.pause();
-      audio.removeAttribute("src");
+    let cancelled = false;
+    const run = async () => {
+      // The API address comes from the site's config file, so wait for it.
+      await ensureApiBase();
+      if (cancelled) return;
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (!trackId) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        return;
+      }
+      setPlaybackError(null);
+      retried.current = null;
+      audio.src = `${apiBase()}/api/stream/${trackId}`;
       audio.load();
-      return;
-    }
-    setPlaybackError(null);
-    retried.current = null;
-    audio.src = `${API_BASE}/api/stream/${trackId}`;
-    audio.load();
-    if (usePlayer.getState().isPlaying) {
-      void audio.play().catch(() => undefined);
-    }
+      if (usePlayer.getState().isPlaying) {
+        void audio.play().catch(() => undefined);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
   }, [trackId, setPlaybackError]);
 
   useEffect(() => {

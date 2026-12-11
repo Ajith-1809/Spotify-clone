@@ -48,10 +48,11 @@ export interface CombinedSearch {
   videos: Track[];
 }
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { apiBase, ensureApiBase } from "./apiBase";
 
 async function request<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`);
+  await ensureApiBase();
+  const res = await fetch(`${apiBase()}${path}`);
   if (!res.ok) {
     const body = await res.text();
     // Surface the API's human-readable message instead of raw JSON.
@@ -75,7 +76,8 @@ export interface CoverRequestItem {
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  await ensureApiBase();
+  const res = await fetch(`${apiBase()}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),

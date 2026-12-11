@@ -25,20 +25,41 @@ This route is free and needs no card. It needs two things to stay on:
 - the API process on the home machine,
 - the tunnel process on the same machine.
 
-If either stops, the site stops playing. A quick tunnel gets a new address each
-time it starts, so the web app must be built again with the new address.
+If either stops, the site stops playing.
 
-Steps, from the code folder:
+The site does not hold the API address in its code. It reads the address from
+`/api-config.json` when it starts, so a new tunnel address needs only a new
+config file and a file upload. No web build is needed.
 
-1. Start the API on port 4010: `PORT=4010 pnpm --filter @spotify-clone/api start`
-2. Get `cloudflared` once: `curl -L -o "$TEMP/cloudflared.exe" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe`
-3. Start the tunnel: `"$TEMP/cloudflared.exe" tunnel --no-autoupdate --url http://127.0.0.1:4010`
-4. Copy the `https://….trycloudflare.com` address from the tunnel output.
-5. Build and publish the web app with that address:
-   `NEXT_PUBLIC_API_URL=https://….trycloudflare.com pnpm --filter @spotify-clone/web build`
-   then `node "$FB" deploy --only hosting --project ajith-hosting`.
+### One command
+
+Get `cloudflared` once:
+`curl -L -o "$TEMP/cloudflared.exe" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe`
+
+Then run `scripts/start-api-tunnel.sh`. It starts the API on port 4010, opens a
+tunnel, waits until the tunnel answers, writes the new address into
+`apps/web/public/api-config.json`, and deploys the file to Firebase. At the end
+it prints `Site now uses https://…trycloudflare.com`.
 
 The API already allows the Firebase site origin, so no setting is needed.
+
+To point the site at an address you already have, run
+`scripts/publish-api-url.sh https://your-api-address`. This uploads the config
+file only.
+
+### Free options, in short
+
+| Option | Cost | Address stays the same? | Needs an account |
+| --- | --- | --- | --- |
+| Quick tunnel here, with the config file | $0 | No, but the script re-points the site | No |
+| Tunnel with a fixed name (Cloudflare, ngrok or Tailscale) | $0 | Yes | Yes, free |
+| Oracle Cloud Always Free machine in Mumbai | $0 | Yes | Yes, with a card check |
+
+A fixed name means no script and no upload after a restart. A free ngrok
+account gives one fixed `…ngrok-free.app` address, a free Tailscale account
+gives one fixed `…ts.net` address, and a Cloudflare tunnel with a fixed name
+needs a domain you control. The Oracle machine is the only option that needs no
+tunnel, and the only one with an Indian address of its own.
 
 The browser loads the files from Firebase and calls the API at another address.
 The API allows one web origin (`CORS_ORIGIN`), so the covers, the letter
