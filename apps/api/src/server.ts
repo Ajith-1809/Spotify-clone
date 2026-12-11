@@ -29,6 +29,9 @@ const isLoopbackOrigin = (origin: string | undefined): boolean => {
     return false;
   }
 };
+// The web app is a static site on a fixed address. Without CORS_ORIGIN, the
+// API also allows these origins, so a hosted API needs no configuration.
+const WEB_ORIGINS = ["https://ajith-music-player.web.app", "https://ajith-hosting.web.app"];
 const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX) || 50;
 const RATE_LIMIT_TIME = Number(process.env.RATE_LIMIT_TIME) || 60;
 
@@ -41,7 +44,9 @@ const fastify = Fastify({
 });
 
 await fastify.register(cors, {
-  origin: CORS_ORIGINS ?? ((origin, cb) => cb(null, isLoopbackOrigin(origin))),
+  origin:
+    CORS_ORIGINS ??
+    ((origin, cb) => cb(null, isLoopbackOrigin(origin) || WEB_ORIGINS.includes(origin ?? ""))),
 });
 
 await fastify.register(rateLimit, {
@@ -65,8 +70,10 @@ fastify.setNotFoundHandler((req, reply) => {
 });
 
 // A container host gives the API a public address of its own, so HOST is
-// needed there. Without HOST the API stays on the loopback address.
-const HOST = process.env.HOST || "127.0.0.1";
+// needed there. Render sets PORT to a real port number, so bind every address
+// then and leave HOST unset. Without it the API stays on the loopback address.
+const HOSTED = Number(process.env.PORT) > 0;
+const HOST = process.env.HOST || (HOSTED ? "0.0.0.0" : "127.0.0.1");
 
 const start = async () => {
   try {

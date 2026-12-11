@@ -32,10 +32,10 @@ Free limits to know:
   1 MB, so this covers about 300 visits a day.
 - The covers and the audio go to the API, not to Firebase. They do not use that
   360 MB.
-- Render free: 512 MB memory and one free service per workspace. The service
-  sleeps after 15 minutes with no traffic, and the next request waits about one
-  minute. Its disk is temporary, so `apps/api/.data/artwork.json` restarts empty
-  and the API fills it again.
+- Render free: 512 MB memory for each service. A free service sleeps after 15
+  minutes with no traffic, and the next request waits about one minute. Its disk
+  is temporary, so `apps/api/.data/artwork.json` restarts empty and the API fills
+  it again.
 - Oracle Always Free: one small machine, free while the account is active.
   Oracle can reclaim a machine that stays idle. Keep the app in use.
 
@@ -58,17 +58,24 @@ Part B.
 | Branch | `main` |
 | Language | Node |
 | Root Directory | leave empty |
-| Build Command | `corepack enable && pnpm install --frozen-lockfile --prod=false` |
+| Build Command | see the note below |
 | Start Command | `pnpm --filter @spotify-clone/api start` |
 | Instance Type | Free |
 
-4. Open **Environment** and add these names:
+The build command installs pnpm, the packages and the `yt-dlp` binary that the
+audio stream uses. Paste it as one line:
+
+```sh
+npm install -g pnpm@12.26.0 && pnpm install --frozen-lockfile --prod=false && mkdir -p apps/api/.venv/bin && curl -fsSL -o apps/api/.venv/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp && chmod +x apps/api/.venv/bin/yt-dlp
+```
+
+4. Open **Environment**. The API needs no variable here, because it reads
+   Render's `PORT` and allows the Firebase site on its own. You may add these:
 
 | Name | Value |
 | --- | --- |
-| `HOST` | `0.0.0.0` |
-| `CORS_ORIGIN` | `https://ajith-music-player.web.app` |
-| `RATE_LIMIT_MAX` | `300` |
+| `CORS_ORIGIN` | `https://ajith-music-player.web.app` (only if you use another site) |
+| `RATE_LIMIT_MAX` | `300` (the free default is 50) |
 
 Do not set `NODE_ENV=production`: the API runs with `tsx`, and a production
 install leaves it out. Do not set `PORT` either; Render gives it.
